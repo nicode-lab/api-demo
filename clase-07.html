@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clase 07 · MCPs: conectar con el mundo exterior · RollingCode School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:        #07070E;
+      --bg-card:   #0D0D1C;
+      --orange:    #FF5C1A;
+      --orange-lo: rgba(255,92,26,0.11);
+      --orange-md: rgba(255,92,26,0.25);
+      --cyan:      #00DFC0;
+      --cyan-lo:   rgba(0,223,192,0.09);
+      --cyan-md:   rgba(0,223,192,0.25);
+      --yellow:    #FFD700;
+      --yellow-lo: rgba(255,215,0,0.08);
+      --yellow-md: rgba(255,215,0,0.22);
+      --red:       #FF4444;
+      --red-lo:    rgba(255,60,60,0.07);
+      --red-md:    rgba(255,60,60,0.20);
+      --text:      #EEEEF8;
+      --muted:     #52527A;
+      --border:    rgba(255,255,255,0.07);
+      --font-h:    'Clash Display', 'Sora', sans-serif;
+      --font-b:    'Sora', sans-serif;
+      --font-m:    'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #000;
+      overflow: hidden;
+      font-family: var(--font-b);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Viewport Scaling ─────────────────────────────────────── */
+    .deck-viewport { width: 100vw; height: 100vh; overflow: hidden; position: relative; }
+    .deck-stage {
+      width: 1920px; height: 1080px;
+      transform-origin: top left;
+      position: absolute; top: 0; left: 0;
+    }
+
+    /* ─── Slides ───────────────────────────────────────────────── */
+    .slide {
+      position: absolute; inset: 0;
+      width: 1920px; height: 1080px;
+      background: var(--bg);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.4s ease;
+      overflow: hidden;
+    }
+    .slide.active { opacity: 1; pointer-events: all; }
+
+    .slide::after {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 52px 52px;
+      pointer-events: none; z-index: 0;
+    }
+    .slide > * { position: relative; z-index: 1; }
+
+    /* ─── Navigation ───────────────────────────────────────────── */
+    .nav-dots {
+      position: fixed; bottom: 32px; left: 50%;
+      transform: translateX(-50%);
+      display: flex; gap: 10px; z-index: 200;
+    }
+    .nav-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted); cursor: pointer;
+      transition: background 0.25s, transform 0.25s;
+    }
+    .nav-dot.active { background: var(--orange); transform: scale(1.5); }
+
+    .slide-counter {
+      position: fixed; bottom: 26px; right: 44px;
+      font-family: var(--font-m); font-size: 12px;
+      color: var(--muted); z-index: 200; letter-spacing: 0.14em;
+    }
+    .deck-brand {
+      position: fixed; bottom: 26px; left: 44px;
+      font-family: var(--font-m); font-size: 12px;
+      color: var(--muted); z-index: 200; letter-spacing: 0.14em;
+    }
+    .deck-brand b { color: var(--orange); font-weight: 500; }
+
+    /* ─── Shared Utilities ─────────────────────────────────────── */
+    .section-label {
+      font-family: var(--font-m); font-size: 13px;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 18px;
+    }
+    .section-label em { font-style: normal; color: var(--orange); }
+
+    /* Stagger animation */
+    .slide.active [data-a] { animation: fade-up 0.55s ease both; }
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    [data-a="1"] { animation-delay: 0.08s; }
+    [data-a="2"] { animation-delay: 0.18s; }
+    [data-a="3"] { animation-delay: 0.28s; }
+    [data-a="4"] { animation-delay: 0.38s; }
+    [data-a="5"] { animation-delay: 0.48s; }
+    [data-a="6"] { animation-delay: 0.56s; }
+    [data-a="7"] { animation-delay: 0.64s; }
+    [data-a="8"] { animation-delay: 0.72s; }
+    [data-a="9"] { animation-delay: 0.80s; }
+
+    @keyframes blink { 50% { opacity: 0; } }
+    .blink { animation: blink 1s step-end infinite; }
+
+    /* ═══════════════════════════════════════════════════════════
+       SLIDE 1 — QUÉ ES UN MCP (anatomía)
+    ═══════════════════════════════════════════════════════════ */
+    #s1 { display: grid; grid-template-columns: 1.05fr 0.95fr; }
+    #s1 .glow-tr {
+      position: absolute; top: -260px; right: -200px;
+      width: 900px; height: 900px;
+      background: radial-gradient(circle, rgba(255,92,26,0.14) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+    #s1 .col-left {
+      padding: 86px 60px 80px 130px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    #s1 h2 {
+      font-family: var(--font-h); font-size: 66px; font-weight: 600;
+      line-height: 1.05; color: var(--text); margin: 14px 0 20px;
+    }
+    #s1 h2 em { font-style: normal; color: var(--orange); }
+    #s1 .sub { font-size: 22px; color: var(--muted); line-height: 1.6; max-width: 560px; }
+    #s1 .sub strong { color: var(--text); font-weight: 600; }
+
+    .skill-file {
+      background: #040408; border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 14px; overflow: hidden; margin-top: 36px; max-width: 640px;
+      font-family: var(--font-m); box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .skill-file .fbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.07);
+      background: rgba(255,255,255,0.02);
+    }
+    .skill-file .fbar .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .skill-file .fbar .dot.r { background: #FF5F57; }
+    .skill-file .fbar .dot.y { background: #FEBC2E; }
+    .skill-file .fbar .dot.g { background: #28C840; }
+    .skill-file .fbar .fname { margin-left: 10px; font-size: 13px; color: var(--muted); }
+    .skill-file .zone { padding: 18px 24px; position: relative; }
+    .skill-file .zone.front { background: var(--orange-lo); border-bottom: 1px dashed rgba(255,92,26,0.3); }
+    .skill-file .zone.body  { background: rgba(0,223,192,0.04); }
+    .skill-file .ztag {
+      position: absolute; top: 14px; right: 16px;
+      font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    }
+    .skill-file .zone.front .ztag { color: var(--orange); }
+    .skill-file .zone.body  .ztag { color: var(--cyan); }
+    .skill-file code { font-size: 14.5px; line-height: 1.85; color: var(--text); display: block; }
+    .skill-file .k { color: var(--orange); }
+    .skill-file .v { color: rgba(238,238,248,0.85); }
+    .skill-file .c { color: var(--muted); }
+    .skill-file .dim { color: var(--muted); }
+    .skill-file .arg { color: var(--cyan); }
+
+    #s1 .col-right {
+      padding: 86px 120px 80px 50px;
+      display: flex; flex-direction: column; justify-content: center; gap: 22px;
+      border-left: 1px solid var(--border);
+    }
+    .anat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 26px 30px; position: relative;
+    }
+    .anat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px;
+      background: var(--accent); border-radius: 3px 0 0 3px;
+    }
+    .anat-card.a1 { --accent: var(--orange); }
+    .anat-card.a2 { --accent: var(--cyan); }
+    .anat-card .amicro {
+      font-family: var(--font-m); font-size: 12px; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 12px;
+    }
+    .anat-card .atitle {
+      font-family: var(--font-h); font-size: 26px; font-weight: 600;
+      color: var(--text); margin-bottom: 10px;
+    }
+    .anat-card .adesc { font-size: 18px; color: rgba(238,238,248,0.8); line-height: 1.55; }
+    .anat-card .adesc b { color: var(--text); font-weight: 600; }
+    .anat-card .adesc i { font-style: normal; color: var(--accent); }
+    .anat-card .adesc code { font-family: var(--font-m); color: var(--accent); font-size: 16px; }
+    #s1 .key-quote {
+      font-family: var(--font-m); font-size: 16px; color: var(--muted);
+      border-left: 3px solid var(--orange); padding-left: 20px; line-height: 1.55;
+    }
+    #s1 .key-quote b { color: var(--text); font-weight: 500; }
+
+    /* ═══════════════════════════════════════════════════════════
+       SLIDE 2 — API directa vs CLI vs MCP (un objetivo, tres caminos)
+    ═══════════════════════════════════════════════════════════ */
+    #s2 { display: flex; flex-direction: column; justify-content: center; padding: 64px 120px; }
+    #s2 .header { margin-bottom: 40px; }
+    #s2 h2 { font-family: var(--font-h); font-size: 62px; font-weight: 600; color: var(--text); margin: 12px 0 16px; }
+    #s2 h2 em { font-style: normal; color: var(--orange); }
+    #s2 .sub { font-size: 21px; color: var(--muted); max-width: 1180px; line-height: 1.5; }
+    #s2 .sub strong { color: var(--text); font-weight: 600; }
+
+    .vs-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; }
+    .vs-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent); border-radius: 14px;
+      padding: 30px 30px; position: relative;
+    }
+    .vs-card.c-api { --accent: var(--yellow); }
+    .vs-card.c-cli { --accent: var(--cyan); }
+    .vs-card.c-mcp { --accent: var(--orange); }
+    .vs-card .vhead { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+    .vs-card .vicon { font-size: 30px; }
+    .vs-card .vname {
+      font-family: var(--font-m); font-size: 18px; color: var(--accent); font-weight: 500;
+    }
+    .vs-card .vtag {
+      font-family: var(--font-h); font-size: 24px; font-weight: 600;
+      color: var(--text); margin-bottom: 20px; line-height: 1.2;
+    }
+    .vs-row { display: flex; flex-direction: column; gap: 5px; padding: 14px 0; border-top: 1px solid var(--border); }
+    .vs-row:last-child { padding-bottom: 0; }
+    .vs-row .vk {
+      font-family: var(--font-m); font-size: 11px;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+    }
+    .vs-row .vv { font-size: 17px; color: var(--text); line-height: 1.4; }
+    .vs-row .vv b { color: var(--accent); font-weight: 600; }
+    .vs-row .vv code { font-family: var(--font-m); font-size: 14.5px; color: var(--accent); }
+
+    .spectrum {
+      margin-top: 34px; display: flex; align-items: center; gap: 18px;
+      font-family: var(--font-m); font-size: 15px; color: var(--muted);
+    }
+    .spectrum .sline { flex: 1; height: 1px; background: linear-gradient(90deg, var(--yellow), var(--cyan), var(--orange)); opacity: 0.6; }
+    .spectrum b { color: var(--text); font-weight: 500; }
+
+    /* ═══════════════════════════════════════════════════════════
+       SLIDE 3 — CUÁNDO USO CADA UNO (router de decisión)
+    ═══════════════════════════════════════════════════════════ */
+    #s3 { display: flex; flex-direction: column; justify-content: center; padding: 64px 130px; }
+    #s3 .header { margin-bottom: 38px; }
+    #s3 h2 { font-family: var(--font-h); font-size: 62px; font-weight: 600; color: var(--text); margin: 12px 0 16px; }
+    #s3 h2 em { font-style: normal; color: var(--orange); }
+    #s3 .sub { font-size: 21px; color: var(--muted); }
+
+    .router { display: flex; flex-direction: column; gap: 16px; margin-bottom: 34px; }
+    .route {
+      display: grid; grid-template-columns: 1fr 40px 320px; align-items: center; gap: 26px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 14px; padding: 24px 32px;
+    }
+    .route.r1 { --accent: var(--yellow); }
+    .route.r2 { --accent: var(--orange); }
+    .route.r3 { --accent: var(--cyan); }
+    .route .q-num {
+      font-family: var(--font-m); font-size: 13px; color: var(--accent);
+      letter-spacing: 0.1em; margin-bottom: 8px;
+    }
+    .route .q-txt { font-family: var(--font-h); font-size: 26px; font-weight: 600; color: var(--text); line-height: 1.25; }
+    .route .q-ex { font-size: 16px; color: var(--muted); margin-top: 8px; }
+    .route .q-ex code { font-family: var(--font-m); color: rgba(238,238,248,0.75); font-size: 14px; }
+    .route .arrow { font-family: var(--font-h); font-size: 26px; font-weight: 700; color: var(--accent); text-align: center; }
+    .route .dest {
+      background: var(--accent); border-radius: 12px; padding: 18px 22px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .route .dest .dwho { font-family: var(--font-m); font-size: 12px; letter-spacing: 0.08em; color: rgba(0,0,0,0.6); }
+    .route .dest .dname { font-family: var(--font-h); font-size: 25px; font-weight: 700; color: #100a04; line-height: 1.1; }
+
+    .reveal {
+      display: flex; align-items: center; gap: 16px;
+      padding: 22px 30px; border-radius: 12px;
+      background: var(--orange-lo); border: 1px solid var(--orange-md);
+    }
+    .reveal .ric { font-size: 26px; flex: 0 0 auto; }
+    .reveal .rtx { font-size: 19px; color: var(--text); line-height: 1.5; }
+    .reveal .rtx b { color: var(--orange); font-weight: 600; }
+    .reveal .rtx code { font-family: var(--font-m); font-size: 16px; color: var(--orange); }
+
+    /* ═══════════════════════════════════════════════════════════
+       SLIDE 4 — EL MCP EN ACCIÓN (flujo)
+    ═══════════════════════════════════════════════════════════ */
+    #s4 { display: flex; flex-direction: column; justify-content: center; padding: 72px 120px; }
+    #s4 .header { margin-bottom: 50px; }
+    #s4 h2 { font-family: var(--font-h); font-size: 64px; font-weight: 600; color: var(--text); margin: 12px 0 16px; }
+    #s4 h2 em { font-style: normal; color: var(--orange); }
+    #s4 .sub { font-size: 21px; color: var(--muted); }
+
+    .flow { display: flex; align-items: stretch; gap: 0; }
+    .flow-step { flex: 1; display: flex; flex-direction: column; }
+    .flow-step .num {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 1px solid var(--orange-md); background: var(--orange-lo);
+      color: var(--orange); font-family: var(--font-m); font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 22px;
+    }
+    .flow-step.key .num  { border-color: var(--cyan-md); background: var(--cyan-lo); color: var(--cyan); }
+    .flow-step .ftitle {
+      font-family: var(--font-h); font-size: 21px; font-weight: 600;
+      color: var(--text); margin-bottom: 12px; line-height: 1.2; min-height: 54px;
+    }
+    .flow-cmd {
+      font-family: var(--font-m); font-size: 12.5px;
+      background: #040408; border: 1px solid rgba(255,255,255,0.09);
+      border-left: 3px solid var(--orange); border-radius: 8px;
+      padding: 12px 14px; color: var(--text); margin-bottom: 14px;
+      word-break: break-word; min-height: 104px; line-height: 1.6;
+    }
+    .flow-cmd.cy   { border-left-color: var(--cyan); }
+    .flow-cmd .p { color: var(--orange); margin-right: 6px; }
+    .flow-cmd .cyt { color: var(--cyan); }
+    .flow-cmd .grn { color: #28C840; }
+    .flow-cmd .rdt { color: var(--red); }
+    .flow-cmd .dim { color: var(--muted); }
+    .flow-desc { font-size: 14px; color: var(--muted); line-height: 1.5; padding-right: 22px; }
+    .flow-desc b { color: var(--text); font-weight: 600; }
+    .flow-desc code { font-family: var(--font-m); font-size: 12.5px; color: var(--cyan); }
+    .flow-connector {
+      flex: 0 0 24px; display: flex; align-items: flex-start;
+      padding-top: 11px; color: var(--muted); font-size: 20px;
+    }
+
+    #s4 .pill-note {
+      margin-top: 44px; align-self: flex-start;
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 14px 26px; border-radius: 10px;
+      background: var(--orange-lo); border: 1px solid var(--orange-md);
+      font-size: 18px; color: var(--text);
+    }
+    #s4 .pill-note b { color: var(--orange); font-weight: 600; }
+    #s4 .pill-note code { font-family: var(--font-m); font-size: 16px; color: var(--cyan); }
+
+    /* ═══════════════════════════════════════════════════════════
+       SLIDE 5 — ERRORES COMUNES
+    ═══════════════════════════════════════════════════════════ */
+    #s5 { display: flex; flex-direction: column; justify-content: center; padding: 64px 130px; }
+    #s5 .header { margin-bottom: 38px; }
+    #s5 h2 { font-family: var(--font-h); font-size: 60px; font-weight: 600; color: var(--text); margin: 10px 0 14px; }
+    #s5 h2 em { font-style: normal; color: var(--orange); }
+    #s5 .sub { font-size: 20px; color: var(--muted); }
+
+    .err-list { display: flex; flex-direction: column; gap: 14px; }
+    .err-row {
+      display: grid; grid-template-columns: 44px 1fr 1.15fr; align-items: center; gap: 24px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px 30px;
+    }
+    .err-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-m); font-size: 20px; font-weight: 700;
+      color: var(--red); background: var(--red-lo); border: 1px solid var(--red-md);
+    }
+    .err-sit { font-size: 18px; color: var(--text); line-height: 1.38; }
+    .err-sit code { font-family: var(--font-m); font-size: 15px; }
+    .err-sit .lbl {
+      display: block; font-family: var(--font-m); font-size: 10px;
+      letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,68,68,0.7); margin-bottom: 5px;
+    }
+    .err-fix { font-size: 17px; color: rgba(238,238,248,0.78); line-height: 1.4; }
+    .err-fix .lbl {
+      display: block; font-family: var(--font-m); font-size: 10px;
+      letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); margin-bottom: 5px;
+    }
+    .err-fix code { font-family: var(--font-m); color: var(--cyan); font-size: 15px; }
+    .err-fix i { font-style: italic; color: rgba(238,238,248,0.92); }
+  </style>
+</head>
+<body>
+
+<div class="deck-viewport" id="vp">
+  <div class="deck-stage" id="stage">
+
+    <!-- ══════════════════════════════════════════════════════
+         SLIDE 1 · QUÉ ES UN MCP
+    ═══════════════════════════════════════════════════════ -->
+    <section class="slide active" id="s1">
+      <div class="glow-tr"></div>
+      <div class="col-left">
+        <div class="section-label" data-a="1">Clase 07 — <em>MCPs: conectar con el mundo exterior</em></div>
+        <h2 data-a="2">Un <em>MCP</em> le enchufa<br>herramientas nuevas</h2>
+        <p class="sub" data-a="3">Solo, Claude ve <strong>tu repo y la terminal</strong>. Un MCP —<strong>Model Context Protocol</strong>, el "<strong>USB-C</strong>" de la IA— le agrega un set de herramientas para hablar con servicios de afuera.</p>
+
+        <div class="skill-file" data-a="4">
+          <div class="fbar">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+            <span class="fname">terminal — conectar el MCP de GitHub</span>
+          </div>
+          <div class="zone front">
+            <span class="ztag">Lo agregás una vez</span>
+            <code><span class="k">$</span> claude mcp add <span class="dim">--transport http</span></code>
+            <code><span class="dim">&nbsp;&nbsp;&nbsp;&nbsp;</span><span class="v">github</span></code>
+            <code><span class="dim">&nbsp;&nbsp;&nbsp;&nbsp;</span><span class="v">https://api.githubcopilot.com/mcp/</span></code>
+          </div>
+          <div class="zone body">
+            <span class="ztag">Y Claude gana herramientas</span>
+            <code><span class="arg">🔧 list_issues</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="arg">create_issue</span></code>
+            <code><span class="arg">🔧 get_pull_request</span>&nbsp;<span class="arg">create_pull_request</span></code>
+            <code><span class="arg">🔧 search_code</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="arg">add_issue_comment</span></code>
+            <code><span class="c"># las descubre y llama solo</span></code>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-right">
+        <div class="anat-card a1" data-a="3">
+          <div class="amicro">El servidor</div>
+          <div class="atitle">La fuente de herramientas</div>
+          <div class="adesc">Un proceso —local o remoto— que le <b>ofrece</b> a Claude un set de herramientas. GitHub, Postgres, Figma, Slack… <b>cada integración es su propio server</b>.</div>
+        </div>
+        <div class="anat-card a2" data-a="4">
+          <div class="amicro">Las tools</div>
+          <div class="atitle">Lo que Claude ahora puede hacer</div>
+          <div class="adesc">Acciones concretas como <code>create_issue</code>, con parámetros tipados. Claude las <b>descubre y elige solo</b> — y el server también expone <i>resources</i> (datos con <code>@</code>) y <i>prompts</i> (<code>/</code>).</div>
+        </div>
+        <p class="key-quote" data-a="5">
+          "Sin un MCP, Claude solo ve <b>tu repo y la terminal</b>. El MCP es el cable que lo conecta con el <b>mundo de afuera</b>."
+        </p>
+      </div>
+    </section>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         SLIDE 2 · API directa vs CLI vs MCP
+    ═══════════════════════════════════════════════════════ -->
+    <section class="slide" id="s2">
+      <div class="header">
+        <div class="section-label" data-a="1">Clase 07 — El ejemplo central</div>
+        <h2 data-a="2">Un objetivo, <em>tres caminos</em></h2>
+        <p class="sub" data-a="3">Querés que Claude <strong>cree un issue en GitHub</strong>. Lo puede hacer de tres formas. La pregunta no es cuál es "mejor" — es <strong>cuánto le viene servido</strong>.</p>
+      </div>
+
+      <div class="vs-grid">
+        <div class="vs-card c-api" data-a="3">
+          <div class="vhead">
+            <span class="vicon">🌐</span>
+            <span class="vname">API directa</span>
+          </div>
+          <div class="vtag">Claude lo escribe a mano</div>
+          <div class="vs-row"><div class="vk">¿Qué le das?</div><div class="vv">Una <b>URL</b> y un token, nada más</div></div>
+          <div class="vs-row"><div class="vk">¿Qué hace Claude?</div><div class="vv">Arma el request, el JSON y <b>parsea</b> la respuesta, todo a mano</div></div>
+          <div class="vs-row"><div class="vk">Cómo se ve</div><div class="vv"><code>curl -X POST …/issues -d '{…}'</code></div></div>
+        </div>
+
+        <div class="vs-card c-cli" data-a="4">
+          <div class="vhead">
+            <span class="vicon">⌨️</span>
+            <span class="vname">CLI · gh</span>
+          </div>
+          <div class="vtag">Claude corre un comando</div>
+          <div class="vs-row"><div class="vk">¿Qué le das?</div><div class="vv">Una herramienta <b>ya instalada</b> (<code>gh</code>)</div></div>
+          <div class="vs-row"><div class="vk">¿Qué hace Claude?</div><div class="vv">La corre por <b>bash</b> — si conoce el comando</div></div>
+          <div class="vs-row"><div class="vk">Cómo se ve</div><div class="vv"><code>gh issue create --title "…"</code></div></div>
+        </div>
+
+        <div class="vs-card c-mcp" data-a="5">
+          <div class="vhead">
+            <span class="vicon">🔌</span>
+            <span class="vname">MCP</span>
+          </div>
+          <div class="vtag">Claude usa una tool nativa</div>
+          <div class="vs-row"><div class="vk">¿Qué le das?</div><div class="vv">Un <b>server</b> que expone herramientas</div></div>
+          <div class="vs-row"><div class="vk">¿Qué hace Claude?</div><div class="vv"><b>Descubre</b> <code>create_issue</code> y la llama, con params tipados</div></div>
+          <div class="vs-row"><div class="vk">Cómo se ve</div><div class="vv"><code>create_issue(title, body)</code></div></div>
+        </div>
+      </div>
+
+      <div class="spectrum" data-a="6">
+        <span><b>Claude improvisa</b> el request</span>
+        <span class="sline"></span>
+        <span>El espectro de integración: <b>cuánto le viene servido</b></span>
+        <span class="sline"></span>
+        <span>Le llegan <b>tools listas</b></span>
+      </div>
+    </section>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         SLIDE 3 · CUÁNDO USO CADA UNO
+    ═══════════════════════════════════════════════════════ -->
+    <section class="slide" id="s3">
+      <div class="header">
+        <div class="section-label" data-a="1">Clase 07 — La heurística</div>
+        <h2 data-a="2">¿Cuándo uso <em>cada uno</em>?</h2>
+        <p class="sub" data-a="3">Tres preguntas. La primera que responda "sí", decide.</p>
+      </div>
+
+      <div class="router">
+        <div class="route r1" data-a="4">
+          <div class="q">
+            <div class="q-num">01</div>
+            <div class="q-txt">¿Ya hay una <em style="font-style:normal;color:var(--yellow)">CLI confiable</em> que lo resuelve?</div>
+            <div class="q-ex">gh, vercel, supabase… ya instaladas y conocidas · <code>empezá por lo simple</code></div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="dest"><span class="dwho">usá la</span><span class="dname">CLI / Bash</span></div>
+        </div>
+
+        <div class="route r2" data-a="5">
+          <div class="q">
+            <div class="q-num">02</div>
+            <div class="q-txt">¿Lo vas a usar <em style="font-style:normal;color:var(--orange)">seguido</em> y querés que Claude lo descubra solo, con permisos finos?</div>
+            <div class="q-ex">crear PRs, leer issues, consultar la DB en cada sesión · y compartirlo con el equipo</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="dest"><span class="dwho">es un</span><span class="dname">MCP</span></div>
+        </div>
+
+        <div class="route r3" data-a="6">
+          <div class="q">
+            <div class="q-num">03</div>
+            <div class="q-txt">¿Es algo <em style="font-style:normal;color:var(--cyan)">puntual</em>, sin CLI ni MCP que lo cubra?</div>
+            <div class="q-ex">pegarle una sola vez a una API interna o rara</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="dest"><span class="dwho">usá la</span><span class="dname">API directa</span></div>
+        </div>
+      </div>
+
+      <div class="reveal" data-a="7">
+        <span class="ric">💡</span>
+        <span class="rtx"><b>El dato que pocos saben:</b> un MCP <b>no le da poderes nuevos</b> a Claude — todo lo del MCP de GitHub también sale con <code>gh</code> por bash. Lo que suma es <b>descubribilidad</b>, <b>estructura</b> (params tipados, sin parsear texto) y <b>permisos por herramienta</b>. El costo: cada tool ocupa contexto → <b>más MCPs no es mejor</b>.</span>
+      </div>
+    </section>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         SLIDE 4 · EL MCP EN ACCIÓN
+    ═══════════════════════════════════════════════════════ -->
+    <section class="slide" id="s4">
+      <div class="header">
+        <div class="section-label" data-a="1">Clase 07 — La demo, paso a paso</div>
+        <h2 data-a="2">El MCP <em>en acción</em></h2>
+        <p class="sub" data-a="3">De cero a "Claude crea el issue solo" — configurando el MCP de GitHub.</p>
+      </div>
+
+      <div class="flow" data-a="4">
+        <div class="flow-step">
+          <div class="num">1</div>
+          <div class="ftitle">Crear el token</div>
+          <div class="flow-cmd"><span class="dim">GitHub → Settings</span><br><span class="dim">→ fine-grained PAT</span><br><span class="cyt">acceso solo al repo</span><br><span class="dim"># permisos mínimos</span></div>
+          <div class="flow-desc">La llave: un token con permisos <b>mínimos</b> sobre tus repos.</div>
+        </div>
+        <div class="flow-connector">→</div>
+
+        <div class="flow-step">
+          <div class="num">2</div>
+          <div class="ftitle">Agregar el server</div>
+          <div class="flow-cmd"><span class="p">$</span>claude mcp add<br><span class="dim">--transport http github</span><br><span class="dim">&lt;url&gt; --header</span><br><span class="cyt">"Bearer $GH_PAT"</span></div>
+          <div class="flow-desc">Scope <b>local</b> por defecto: el token queda <b>fuera del repo</b>.</div>
+        </div>
+        <div class="flow-connector">→</div>
+
+        <div class="flow-step key">
+          <div class="num">3</div>
+          <div class="ftitle">Verificar y autorizar</div>
+          <div class="flow-cmd cy"><span class="p">&gt;</span><span class="cyt">/mcp</span><br><span class="dim"># panel de MCPs</span><br><span class="grn">github ✓ conectado</span><br><span class="dim">· 40+ tools</span></div>
+          <div class="flow-desc">Con <b>/mcp</b> ves el estado, autorizás OAuth y contás las tools.</div>
+        </div>
+        <div class="flow-connector">→</div>
+
+        <div class="flow-step">
+          <div class="num">4</div>
+          <div class="ftitle">Usalo sin tocar la API</div>
+          <div class="flow-cmd"><span class="p">&gt;</span>Creá un issue:<br><span class="cyt">"Bug en /auth/login"</span><br><span class="dim">→ create_issue</span> <span class="grn">✓</span></div>
+          <div class="flow-desc">Claude elige <b>create_issue</b> solo. Vos no escribiste un request.</div>
+        </div>
+        <div class="flow-connector">→</div>
+
+        <div class="flow-step">
+          <div class="num">5</div>
+          <div class="ftitle">Compartilo con el equipo</div>
+          <div class="flow-cmd"><span class="p">$</span>claude mcp add<br><span class="dim">--scope project …</span><br><span class="cyt"># .mcp.json en el repo</span><br><span class="dim"># token por ${GH_PAT}</span></div>
+          <div class="flow-desc">Scope <b>project</b> → <code>.mcp.json</code> versionado. El token viaja por variable, <b>nunca commiteado</b>.</div>
+        </div>
+      </div>
+
+      <div class="pill-note" data-a="5">
+        🎯 <span>Ejercicio: conectá el MCP de GitHub a tu <b>api-demo</b>, pedile que <b>liste tus issues</b> o cree uno. Después hacé lo mismo con <code>gh</code> y sentí la diferencia.</span>
+      </div>
+    </section>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         SLIDE 5 · ERRORES COMUNES
+    ═══════════════════════════════════════════════════════ -->
+    <section class="slide" id="s5">
+      <div class="header">
+        <div class="section-label" data-a="1">Clase 07 — Ayuda-memoria</div>
+        <h2 data-a="2">Errores comunes a <em>anticipar</em></h2>
+        <p class="sub" data-a="3">Si pasa esto en vivo, respondé así.</p>
+      </div>
+
+      <div class="err-list">
+        <div class="err-row" data-a="4">
+          <div class="err-icon">!</div>
+          <div class="err-sit"><span class="lbl">Situación</span>El MCP no aparece o dice "no tools"</div>
+          <div class="err-fix"><span class="lbl">Respuesta</span>Corré <code>/mcp</code> para ver el estado y autenticar; <code>claude mcp list</code> muestra conectados y pendientes. Revisá el token del header.</div>
+        </div>
+        <div class="err-row" data-a="5">
+          <div class="err-icon">!</div>
+          <div class="err-sit"><span class="lbl">Situación</span>Pegué el token y lo subí al repo</div>
+          <div class="err-fix"><span class="lbl">Respuesta</span>El token <b>nunca</b> va en <code>.mcp.json</code>. Usá scope <b>local/user</b> o una variable <code>${GH_PAT}</code>. Si ya se filtró, <b>rotalo</b>.</div>
+        </div>
+        <div class="err-row" data-a="6">
+          <div class="err-icon">!</div>
+          <div class="err-sit"><span class="lbl">Situación</span>Conecté 6 MCPs y Claude está lento o confundido</div>
+          <div class="err-fix"><span class="lbl">Respuesta</span>Cada tool gasta contexto. Dejá <b>solo los que usás</b>; si <code>gh</code> ya resuelve, no metas el MCP.</div>
+        </div>
+        <div class="err-row" data-a="7">
+          <div class="err-icon">!</div>
+          <div class="err-sit"><span class="lbl">Situación</span>"¿Es seguro conectar cualquier server?"</div>
+          <div class="err-fix"><span class="lbl">Respuesta</span>No. Conectá solo servers de <b>confianza</b>: uno que trae contenido externo puede colarte instrucciones (<i>prompt injection</i>). Aprobás por herramienta.</div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /#stage -->
+</div><!-- /#vp -->
+
+<div class="deck-brand">RollingCode School · <b>Claude Code</b></div>
+<div class="nav-dots" id="dots"></div>
+<div class="slide-counter" id="counter"></div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const dotsEl = document.getElementById('dots');
+  const ctrEl  = document.getElementById('counter');
+  let cur = 0;
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => go(i);
+    dotsEl.appendChild(d);
+  });
+
+  function go(n) {
+    slides[cur].classList.remove('active');
+    dotsEl.children[cur].classList.remove('active');
+    cur = Math.max(0, Math.min(n, slides.length - 1));
+    slides[cur].classList.add('active');
+    dotsEl.children[cur].classList.add('active');
+    ctrEl.textContent = `${String(cur+1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;
+  }
+
+  ctrEl.textContent = `01 / ${String(slides.length).padStart(2,'0')}`;
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); go(cur+1); }
+    if (['ArrowLeft','ArrowUp'].includes(e.key))        { e.preventDefault(); go(cur-1); }
+  });
+
+  let tx = 0;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - tx;
+    if (dx < -50) go(cur+1);
+    if (dx >  50) go(cur-1);
+  });
+
+  function scale() {
+    const s = document.getElementById('stage');
+    const sc = Math.min(window.innerWidth/1920, window.innerHeight/1080);
+    const ox = (window.innerWidth  - 1920*sc) / 2;
+    const oy = (window.innerHeight - 1080*sc) / 2;
+    s.style.transform = `translate(${ox}px,${oy}px) scale(${sc})`;
+  }
+  scale();
+  window.addEventListener('resize', scale);
+</script>
+</body>
+</html>
