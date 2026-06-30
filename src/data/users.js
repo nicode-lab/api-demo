@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 // Usuarios en memoria (demo de clase — sin base de datos).
 // Contraseñas en texto plano a propósito: es una demo.
 export const users = [
-  { id: 1, email: 'demo@api.com', password: 'demo1234' },
-  { id: 2, email: 'ada@api.com', password: 'lovelace' },
+  { id: 1, name: 'Lucía Fernández', email: 'demo@api.com', password: 'demo1234' },
+  { id: 2, name: 'Ada Martínez', email: 'ada@api.com', password: 'lovelace' },
 ];
 
 // Tokens de reseteo en memoria: token -> userId (demo de clase).
